@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NATOS — A Cinematic Ethiopian Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --void: #07060A;
+  --blood: #7A1A1A;
+  --flame: #E8531A;
+  --ember: #F5A012;
+  --gold: #C9903A;
+  --ash: #C4B9A8;
+  --parchment: #EDE5D8;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: auto; }
+body {
+  background: var(--void);
+  color: var(--parchment);
+  font-family: 'Playfair Display', serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+.cursor {
+  width: 20px; height: 20px;
+  border: 1px solid var(--ember);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  transition: transform 0.15s cubic-bezier(0.16,1,0.3,1), background 0.3s;
+  mix-blend-mode: difference;
+}
+.cursor-follower {
+  width: 6px; height: 6px;
+  background: var(--flame);
+  border-radius: 50%;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.6;
+}
+.cursor.hover {
+  transform: scale(2.5);
+  background: rgba(232,83,26,0.08);
+}
+
+/* LOADER */
+.loader {
+  position: fixed; inset: 0;
+  background: var(--void);
+  z-index: 10000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transition: opacity 1.2s ease, visibility 1.2s;
+}
+.loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-flame-wrap { position: relative; width: 50px; height: 70px; }
+.loader-flame-core {
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 14px; height: 45px;
+  background: linear-gradient(to top, #ff4d00, #ff9500, #ffcc00, transparent);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  filter: blur(1px);
+  animation: loadFlicker 0.4s ease-in-out infinite alternate;
+}
+.loader-flame-mid {
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 28px; height: 60px;
+  background: linear-gradient(to top, rgba(232,83,26,0.5), rgba(245,160,18,0.2), transparent);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  filter: blur(4px);
+  animation: loadFlicker 0.55s ease-in-out infinite alternate;
+}
+.loader-flame-outer {
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 45px; height: 70px;
+  background: linear-gradient(to top, rgba(232,83,26,0.15), rgba(245,160,18,0.05), transparent);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  filter: blur(10px);
+  animation: loadFlicker 0.7s ease-in-out infinite alternate;
+}
+@keyframes loadFlicker {
+  0% { transform: translateX(-50%) scaleY(1) scaleX(1) skewX(0deg); }
+  100% { transform: translateX(-50%) scaleY(1.08) scaleX(0.96) skewX(2deg); }
+}
+.loader-text {
+  margin-top: 30px;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 10px;
+  color: var(--ash);
+  animation: loadPulse 2s ease-in-out infinite;
+}
+@keyframes loadPulse { 0%,100%{opacity:0.25} 50%{opacity:1} }
+
+/* NAV */
+.nav {
+  position: fixed; top: 0; left: 0; width: 100%;
+  padding: 24px 50px;
+  z-index: 1000;
+  display: flex; justify-content: space-between; align-items: center;
+  transition: all 0.6s cubic-bezier(0.16,1,0.3,1);
+  opacity: 0; transform: translateY(-20px);
+}
+.nav.visible {
+  opacity: 1; transform: translateY(0);
+  background: rgba(7,6,10,0.7);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+.nav-logo {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 26px; color: var(--parchment);
+  text-decoration: none; position: relative;
+}
+.nav-logo::after {
+  content: ''; position: absolute; bottom: -2px; left: 0;
+  width: 100%; height: 1px; background: var(--flame);
+  transform: scaleX(0); transform-origin: right;
+  transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.nav-logo:hover::after { transform: scaleX(1); transform-origin: left; }
+.nav-links { display: flex; gap: 36px; list-style: none; }
+.nav-link {
+  color: var(--ash); text-decoration: none;
+  font-family: 'Cinzel', serif; font-size: 11px;
+  letter-spacing: 3px; text-transform: uppercase;
+  position: relative; padding: 4px 0;
+  transition: color 0.3s;
+}
+.nav-link::before {
+  content: ''; position: absolute; bottom: 0; left: 0;
+  width: 0; height: 1px; background: var(--ember);
+  transition: width 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+.nav-link:hover { color: var(--ember); }
+.nav-link:hover::before { width: 100%; }
+
+/* HERO */
+.hero {
+  position: relative; width: 100%; height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+#candle-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+}
+.hero-content {
+  position: relative; z-index: 10;
+  text-align: center; pointer-events: none;
+}
+.hero-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(70px, 14vw, 200px);
+  font-weight: 700; color: var(--parchment);
+  line-height: 1;
+  text-shadow: 0 0 60px rgba(232,83,26,0.25), 0 0 120px rgba(232,83,26,0.1);
+  opacity: 0; transform: translateY(50px);
+}
+.hero-subtitle {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(10px, 1.4vw, 15px);
+  letter-spacing: 10px; color: var(--ash);
+  margin-top: 24px; text-transform: uppercase;
+  opacity: 0; transform: translateY(30px);
+}
+.hero-tagline {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(13px, 1.8vw, 18px);
+  font-style: italic; color: var(--gold);
+  margin-top: 18px; max-width: 550px;
+  margin-left: auto; margin-right: auto;
+  line-height: 1.8; opacity: 0;
+}
+.scroll-indicator {
+  position: absolute; bottom: 36px; left: 50%;
+  transform: translateX(-50%); z-index: 10;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 8px; opacity: 0;
+}
+.scroll-line {
+  width: 1px; height: 50px;
+  background: linear-gradient(to bottom, var(--ember), transparent);
+  animation: scrollPulse 2.2s ease-in-out infinite;
+}
+.scroll-text {
+  font-family: 'Cinzel', serif; font-size: 9px;
+  letter-spacing: 5px; color: var(--ash);
+  text-transform: uppercase;
+}
+@keyframes scrollPulse {
+  0%,100%{opacity:0.2; transform:scaleY(0.4)} 50%{opacity:1; transform:scaleY(1)}
+}
+.flame-particles {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 5;
+}
+.particle {
+  position: absolute; border-radius: 50%;
+  pointer-events: none; will-change: transform, opacity;
+}
+
+/* SECTION BASE */
+.section {
+  position: relative; width: 100%;
+  min-height: 100vh;
+  padding: 120px 60px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+/* IDENTITY */
+.identity-section {
+  background: linear-gradient(180deg, var(--void) 0%, rgba(122,26,26,0.08) 50%, var(--void) 100%);
+}
+.identity-container {
+  max-width: 1400px; width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px; align-items: center;
+}
+.identity-text { position: relative; }
+.section-label {
+  font-family: 'Cinzel', serif; font-size: 11px;
+  letter-spacing: 6px; color: var(--flame);
+  text-transform: uppercase; margin-bottom: 30px;
+  display: flex; align-items: center; gap: 15px;
+}
+.section-label::before {
+  content: ''; width: 40px; height: 1px; background: var(--flame);
+}
+.identity-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.3; margin-bottom: 30px;
+  color: var(--parchment);
+}
+.identity-title span {
+  color: var(--ember); position: relative; display: inline-block;
+}
+.identity-title span::after {
+  content: ''; position: absolute; bottom: -5px; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, var(--flame), transparent);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.identity-title span:hover::after { transform: scaleX(1); }
+.identity-body {
+  font-size: 16px; line-height: 2;
+  color: var(--ash); margin-bottom: 30px;
+}
+.identity-quote {
+  font-family: 'Playfair Display', serif;
+  font-style: italic; font-size: 20px;
+  color: var(--gold);
+  border-left: 2px solid var(--flame);
+  padding-left: 30px; margin-top: 40px;
+  line-height: 1.8;
+}
+.geez-display {
+  position: relative; height: 600px;
+  display: flex; align-items: center; justify-content: center;
+}
+.geez-symbol {
+  position: absolute;
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  color: var(--flame); opacity: 0.1;
+  transition: all 0.8s cubic-bezier(0.16,1,0.3,1);
+  cursor: pointer; user-select: none;
+}
+.geez-symbol:hover {
+  opacity: 1;
+  text-shadow: 0 0 40px rgba(232,83,26,0.6);
+  transform: scale(1.2);
+}
+.geez-symbol.main {
+  font-size: 280px; opacity: 0.12; position: relative;
+}
+.geez-symbol.floating { font-size: 56px; }
+.geez-symbol.floating:nth-child(2) { top: 10%; left: 10%; }
+.geez-symbol.floating:nth-child(3) { top: 20%; right: 15%; }
+.geez-symbol.floating:nth-child(4) { bottom: 20%; left: 20%; }
+.geez-symbol.floating:nth-child(5) { bottom: 10%; right: 10%; }
+.geez-symbol.floating:nth-child(6) { top: 50%; left: 5%; }
+.geez-symbol.floating:nth-child(7) { top: 40%; right: 5%; }
+
+/* OLD POSTER / NEWSPAPER ON FIRE AESTHETIC */
+.poster-section {
+  background: linear-gradient(180deg, var(--void), rgba(60,20,10,0.3), var(--void));
+  position: relative;
+}
+.poster-section::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity: 0.4; pointer-events: none;
+}
+.poster-paper {
+  background: linear-gradient(135deg, rgba(237,229,216,0.04), rgba(201,144,58,0.03));
+  border: 1px solid rgba(201,144,58,0.12);
+  padding: 50px;
+  position: relative;
+  max-width: 900px; margin: 0 auto;
+  transform: rotate(-0.5deg);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), inset 0 0 80px rgba(232,83,26,0.03);
+}
+.poster-paper::before {
+  content: '';
+  position: absolute; top: -1px; left: 20%; right: 20%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--flame), transparent);
+  opacity: 0.6;
+}
+.poster-paper::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+  background: linear-gradient(to top, rgba(232,83,26,0.06), transparent);
+  pointer-events: none;
+}
+.poster-burn-edge {
+  position: absolute;
+  bottom: -2px; left: -2px; right: -2px;
+  height: 60px;
+  background: linear-gradient(to top, rgba(232,83,26,0.15), rgba(245,160,18,0.05), transparent);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.poster-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(28px, 4vw, 48px);
+  text-align: center;
+  margin-bottom: 30px;
+  color: var(--parchment);
+}
+.poster-body {
+  font-size: 15px; line-height: 2;
+  color: var(--ash); text-align: center;
+}
+.poster-body strong { color: var(--ember); font-weight: 400; }
+
+/* GEEZ CARDS GRID */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+@media (max-width: 1024px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .cards-grid { grid-template-columns: 1fr; } }
+
+.geez-card {
+  position: relative;
+  background: rgba(122,26,26,0.03);
+  border: 1px solid rgba(201,144,58,0.08);
+  padding: 40px 24px;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.geez-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(232,83,26,0.08), transparent 70%);
+  opacity: 0; transition: opacity 0.6s;
+}
+.geez-card:hover::before { opacity: 1; }
+.geez-card:hover {
+  border-color: rgba(232,83,26,0.25);
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 40px 80px rgba(232,83,26,0.08), 0 0 0 1px rgba(232,83,26,0.1);
+}
+.geez-card-number {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(60px, 8vw, 100px);
+  color: var(--flame); opacity: 0.15;
+  line-height: 1; transition: all 0.6s cubic-bezier(0.16,1,0.3,1);
+  position: relative; z-index: 2; user-select: none;
+}
+.geez-card:hover .geez-card-number {
+  opacity: 0.9;
+  text-shadow: 0 0 60px rgba(232,83,26,0.4), 0 0 120px rgba(232,83,26,0.15);
+  transform: scale(1.1);
+}
+.geez-card-title {
+  font-family: 'Cinzel', serif; font-size: 12px;
+  letter-spacing: 3px; color: var(--parchment);
+  text-transform: uppercase; margin-top: 16px;
+  position: relative; z-index: 2;
+}
+.geez-card-title-am {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 15px; color: var(--ember);
+  margin-top: 6px; position: relative; z-index: 2;
+}
+.geez-card-desc {
+  font-size: 13px; line-height: 1.7;
+  color: var(--ash); margin-top: 12px;
+  opacity: 0; transform: translateY(8px);
+  transition: all 0.5s 0.05s;
+  position: relative; z-index: 2;
+}
+.geez-card:hover .geez-card-desc {
+  opacity: 1; transform: translateY(0);
+}
+.geez-card-corner {
+  position: absolute; top: 14px; right: 14px;
+  font-family: 'Cinzel', serif; font-size: 10px;
+  color: rgba(232,83,26,0.2); transition: color 0.3s;
+}
+.geez-card:hover .geez-card-corner { color: rgba(232,83,26,0.5); }
+
+/* MIRROR */
+.mirror-section {
+  background: linear-gradient(180deg, var(--void), rgba(122,26,26,0.12), var(--void));
+}
+.mirror-container { max-width: 1200px; width: 100%; text-align: center; }
+.mirror-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(40px, 6vw, 80px);
+  margin-bottom: 50px;
+  background: linear-gradient(135deg, var(--parchment), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.mirror-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px; margin-top: 60px;
+}
+.mirror-item {
+  position: relative; padding: 40px;
+  background: rgba(7,6,10,0.5);
+  border: 1px solid rgba(201,144,58,0.12);
+  overflow: hidden;
+  transition: all 0.6s cubic-bezier(0.16,1,0.3,1);
+}
+.mirror-item::after {
+  content: ''; position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(232,83,26,0.03), transparent);
+  transform: rotate(45deg);
+  transition: all 0.6s;
+}
+.mirror-item:hover::after { transform: rotate(45deg) translate(50%,50%); }
+.mirror-item:hover {
+  border-color: var(--flame);
+  transform: scale(1.02);
+  box-shadow: 0 0 60px rgba(232,83,26,0.12);
+}
+.mirror-question {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px; font-style: italic;
+  color: var(--parchment); line-height: 1.8;
+  position: relative; z-index: 2;
+}
+.mirror-question-am {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 15px; color: var(--ember);
+  margin-top: 14px; position: relative; z-index: 2;
+}
+
+/* ARCHIVE */
+.archive-section {
+  background: var(--void); padding: 140px 60px;
+}
+.archive-container { max-width: 1400px; width: 100%; margin: 0 auto; }
+.archive-header {
+  display: flex; justify-content: space-between;
+  align-items: flex-end; margin-bottom: 70px;
+}
+.archive-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(36px, 5vw, 64px);
+}
+.archive-subtitle {
+  font-family: 'Cinzel', serif; font-size: 12px;
+  letter-spacing: 4px; color: var(--ash);
+  text-transform: uppercase; text-align: right;
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+}
+.archive-item {
+  position: relative; aspect-ratio: 3/4;
+  overflow: hidden; cursor: pointer;
+  background: linear-gradient(135deg, rgba(122,26,26,0.15), rgba(7,6,10,0.85));
+  border: 1px solid rgba(201,144,58,0.08);
+  transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.archive-item::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(7,6,10,0.88), transparent);
+  z-index: 2; transition: opacity 0.5s;
+}
+.archive-item:hover::before { opacity: 0.7; }
+.archive-item:hover {
+  transform: translateY(-10px);
+  border-color: var(--flame);
+  box-shadow: 0 40px 80px rgba(232,83,26,0.12);
+}
+.archive-item-content {
+  position: absolute; bottom: 0; left: 0;
+  width: 100%; padding: 36px;
+  z-index: 3;
+  transform: translateY(16px);
+  transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.archive-item:hover .archive-item-content { transform: translateY(0); }
+.archive-item-tag {
+  font-family: 'Cinzel', serif; font-size: 10px;
+  letter-spacing: 3px; color: var(--flame);
+  text-transform: uppercase; margin-bottom: 12px;
+}
+.archive-item-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 22px; color: var(--parchment);
+  margin-bottom: 8px;
+}
+.archive-item-desc {
+  font-size: 13px; color: var(--ash);
+  line-height: 1.6;
+  opacity: 0; transform: translateY(10px);
+  transition: all 0.5s 0.08s;
+}
+.archive-item:hover .archive-item-desc {
+  opacity: 1; transform: translateY(0);
+}
+.archive-item-symbol {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 110px;
+  color: rgba(232,83,26,0.07);
+  z-index: 1; transition: all 0.5s;
+}
+.archive-item:hover .archive-item-symbol {
+  color: rgba(232,83,26,0.13);
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+/* VOICE */
+.voice-section {
+  background: linear-gradient(180deg, var(--void), rgba(122,26,26,0.08));
+  min-height: 100vh; display: flex; align-items: center;
+}
+.voice-container {
+  max-width: 1000px; width: 100%;
+  margin: 0 auto; text-align: center;
+}
+.voice-title {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: clamp(32px, 4vw, 48px);
+  margin-bottom: 50px;
+}
+.voice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 50px; text-align: left;
+}
+.voice-column h3 {
+  font-family: 'Cinzel', serif; font-size: 14px;
+  letter-spacing: 4px; color: var(--flame);
+  text-transform: uppercase; margin-bottom: 26px;
+}
+.voice-list { list-style: none; }
+.voice-list li {
+  font-size: 15px; color: var(--ash);
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(201,144,58,0.08);
+  position: relative; padding-left: 28px;
+  transition: all 0.3s;
+}
+.voice-list li::before {
+  content: ''; position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 8px; height: 8px;
+  background: var(--flame); border-radius: 50%;
+  opacity: 0.4; transition: all 0.3s;
+}
+.voice-list li:hover { color: var(--parchment); padding-left: 36px; }
+.voice-list li:hover::before { opacity: 1; box-shadow: 0 0 20px var(--flame); }
+
+/* FOOTER */
+.footer {
+  background: var(--void);
+  border-top: 1px solid rgba(201,144,58,0.08);
+  padding: 70px 50px 30px;
+}
+.footer-container {
+  max-width: 1400px; margin: 0 auto;
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 50px;
+}
+.footer-brand {
+  font-family: 'Noto Sans Ethiopic', sans-serif;
+  font-size: 32px; color: var(--parchment);
+  margin-bottom: 16px;
+}
+.footer-tagline {
+  font-size: 13px; color: var(--ash);
+  line-height: 1.8; max-width: 280px;
+}
+.footer-column h4 {
+  font-family: 'Cinzel', serif; font-size: 11px;
+  letter-spacing: 3px; color: var(--gold);
+  text-transform: uppercase; margin-bottom: 20px;
+}
+.footer-links { list-style: none; }
+.footer-links li { margin-bottom: 12px; }
+.footer-links a {
+  color: var(--ash); text-decoration: none;
+  font-size: 13px; transition: color 0.3s;
+  position: relative;
+}
+.footer-links a::after {
+  content: ''; position: absolute; bottom: -2px; left: 0;
+  width: 0; height: 1px; background: var(--ember);
+  transition: width 0.3s;
+}
+.footer-links a:hover { color: var(--ember); }
+.footer-links a:hover::after { width: 100%; }
+.footer-bottom {
+  max-width: 1400px; margin: 50px auto 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(201,144,58,0.08);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.footer-copyright {
+  font-size: 11px; color: rgba(196,185,168,0.4);
+}
+.footer-flame {
+  font-size: 20px; animation: flicker 3s ease-in-out infinite;
+}
+@keyframes flicker { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+/* RESPONSIVE */
+@media (max-width: 1024px) {
+  .identity-container { grid-template-columns: 1fr; }
+  .mirror-grid { grid-template-columns: 1fr; }
+  .archive-grid { grid-template-columns: repeat(2, 1fr); }
+  .voice-grid { grid-template-columns: 1fr; }
+  .footer-container { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 768px) {
+  .nav { padding: 20px 30px; }
+  .nav-links { display: none; }
+  .section { padding: 80px 30px; }
+  .archive-grid { grid-template-columns: 1fr; }
+  .footer-container { grid-template-columns: 1fr; gap: 30px; }
+  .geez-symbol.main { font-size: 160px; }
+  .archive-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor"></div>
+<div class="cursor-follower"></div>
+
+<div class="loader" id="loader">
+  <div class="loader-flame-wrap">
+    <div class="loader-flame-outer"></div>
+    <div class="loader-flame-mid"></div>
+    <div class="loader-flame-core"></div>
+  </div>
+  <div class="loader-text">ናቶስ</div>
+</div>
+
+<nav class="nav" id="nav">
+  <a href="#" class="nav-logo">ናቶስ</a>
+  <ul class="nav-links">
+    <li><a href="#identity" class="nav-link">Identity</a></li>
+    <li><a href="#pillars" class="nav-link">Pillars</a></li>
+    <li><a href="#mirror" class="nav-link">Mirror</a></li>
+    <li><a href="#archive" class="nav-link">Archive</a></li>
+    <li><a href="#voice" class="nav-link">Voice</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <canvas id="candle-canvas"></canvas>
+  <div class="flame-particles" id="flame-particles"></div>
+  <div class="hero-content">
+    <h1 class="hero-title" id="hero-title">ናቶስ</h1>
+    <p class="hero-subtitle" id="hero-subtitle">A Cinematic Ethiopian Archive</p>
+    <p class="hero-tagline" id="hero-tagline">"We are not a music channel that talks about Ethiopia. We are Ethiopia — talking to itself."</p>
+  </div>
+  <div class="scroll-indicator" id="scroll-indicator">
+    <span class="scroll-text">Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- IDENTITY -->
+<section class="section identity-section" id="identity">
+  <div class="identity-container">
+    <div class="identity-text">
+      <div class="section-label">Chapter 01</div>
+      <h2 class="identity-title">What <span>ናቶስ</span> Actually Is</h2>
+      <p class="identity-body">
+        ናቶስ is not a media page. It is not a fan channel. It is not content. It is a 
+        <strong style="color: var(--ember);">cinematic archive</strong> — a deliberate act of documentation 
+        and interrogation of Ethiopian history, culture, memory, identity, and psychological reality.
+      </p>
+      <p class="identity-body">
+        The name ናቶስ is a transliteration — a hybrid word that exists between languages, 
+        between identities, between the modern Ethiopian and the ancient one. It does not fully 
+        belong to either. That tension is intentional. That tension is the point.
+      </p>
+      <div class="identity-quote">
+        "Ethiopia is not a poor country that failed. Ethiopia is a rich idea that was intercepted — by colonialism's narrative, by elite amnesia, by the silence of 10 million people speaking for 130 million."
+      </div>
+    </div>
+    <div class="geez-display" id="geez-display">
+      <div class="geez-symbol main">ፊ</div>
+      <div class="geez-symbol floating">አ</div>
+      <div class="geez-symbol floating">ም</div>
+      <div class="geez-symbol floating">ሃ</div>
+      <div class="geez-symbol floating">ር</div>
+      <div class="geez-symbol floating">ኢ</div>
+      <div class="geez-symbol floating">ጵ</div>
+    </div>
+  </div>
+</section>
+
+<!-- EIGHT PILLARS -->
+<section class="section poster-section" id="pillars">
+  <div style="max-width:1400px;width:100%;position:relative;z-index:2;">
+    <div style="text-align:center;margin-bottom:80px;">
+      <div class="section-label" style="justify-content:center;">Chapter 03</div>
+      <h2 style="font-family:'Noto Sans Ethiopic',sans-serif;font-size:clamp(32px,4vw,56px);margin-top:16px;">The Eight Pillars</h2>
+      <p style="color:var(--ash);max-width:600px;margin:20px auto 0;line-height:1.8;font-size:15px;">
+        Every post, reel, thread, or visual belongs to one or more of these content territories. 
+        They are not categories — they are temperatures. Different heats for different truths.
+      </p>
+    </div>
+    <div class="cards-grid">
+      <div class="geez-card">
+        <span class="geez-card-corner">01</span>
+        <div class="geez-card-number">፩</div>
+        <div class="geez-card-title">The Forgotten Archive</div>
+        <div class="geez-card-title-am">የጠፋው ታሪክ</div>
+        <div class="geez-card-desc">Ethiopian historical events, figures, and movements told without sentimentality or mythology. Emperor Tewodros II burning Magdala. Empress Taitu designing the resistance strategy at Adwa. Unfiltered. Unresolved.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">02</span>
+        <div class="geez-card-number">፪</div>
+        <div class="geez-card-title">The Western Lens</div>
+        <div class="geez-card-title-am">የምዕራቡ ዓይን</div>
+        <div class="geez-card-desc">Deconstructing how Ethiopia is seen from outside — and how that external gaze has infected how Ethiopians see themselves. "We Are The World." The National Geographic poverty aesthetic. The NGO savior framework.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">03</span>
+        <div class="geez-card-number">፫</div>
+        <div class="geez-card-title">The Mirror</div>
+        <div class="geez-card-title-am">መስተዋቱ</div>
+        <div class="geez-card-desc">Ethiopia's internal contradictions. The elite who speak of unity and practice tribalism. The feminist who practices tradition at home. The revolutionary who became the oppressor. These are not accusations — they are mirrors.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">04</span>
+        <div class="geez-card-number">፬</div>
+        <div class="geez-card-title">120 Million</div>
+        <div class="geez-card-title-am">120 ሚሊዮን</div>
+        <div class="geez-card-desc">The Ethiopia that exists outside Addis Ababa. The shepherd in Afar. The woman in Tigray carrying water. The Oromo farmer. Their life is the country. Their silence is the crime. This pillar gives them cinematic space.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">05</span>
+        <div class="geez-card-number">፭</div>
+        <div class="geez-card-title">Mindset & Mental</div>
+        <div class="geez-card-title-am">አስተሳሰብ</div>
+        <div class="geez-card-desc">The psychological architecture of Ethiopian culture. The fear of questioning elders. The silence in the face of authority. The Habesha concept of shame as social control. The difference between humility and learned helplessness.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">06</span>
+        <div class="geez-card-number">፮</div>
+        <div class="geez-card-title">Cultural Memory</div>
+        <div class="geez-card-title-am">ባሕላዊት ውስታ</div>
+        <div class="geez-card-desc">The rituals, symbols, aesthetics, and cultural codes that are disappearing. What injera means as social technology. Why the meskel cross is not just religious. What Ethiopian music lost when it was Westernized.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">07</span>
+        <div class="geez-card-number">፯</div>
+        <div class="geez-card-title">Revolutionary Figures</div>
+        <div class="geez-card-title-am">አብዮተኞቹ</div>
+        <div class="geez-card-desc">Wallelign Mekonnen and the nationalities question. Haile Fida and Marxist thought. Meaza Ashenafi in the courtroom. The women who fought in every war Ethiopia ever fought — and were erased from every monument.</div>
+      </div>
+      <div class="geez-card">
+        <span class="geez-card-corner">08</span>
+        <div class="geez-card-number">፰</div>
+        <div class="geez-card-title">The Question</div>
+        <div class="geez-card-title-am">ጥያቄው</div>
+        <div class="geez-card-desc">The weekly uncomfortable question series. No answer given. No resolution offered. Just a question — placed in front of the audience like a knife on a table. Whether they pick it up is their choice.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OLD POSTER / NEWSPAPER ON FIRE -->
+<section class="section poster-section">
+  <div style="max-width:1000px;width:100%;position:relative;z-index:2;">
+    <div class="poster-paper">
+      <div class="poster-burn-edge"></div>
+      <div class="section-label" style="justify-content:center;margin-bottom:24px;">Manifesto</div>
+      <h2 class="poster-title">The Flame Philosophy</h2>
+      <p class="poster-body">
+        The flame in the logo does not burn for attention. It burns because something in Ethiopian consciousness 
+        is dying quietly — and a single candle, lit in the dark, is still a political act. 
+        <strong>ናቶስ</strong> does not avoid the shadow. It holds the mirror up and does not look away.
+      </p>
+      <p class="poster-body" style="margin-top:20px;">
+        Adwa in the morning and prays for a visa in the afternoon. The one who speaks of unity in Amharic 
+        but texts in English. <strong>ናቶስ</strong> names this contradiction without judgment — and holds space 
+        for the discomfort that follows.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- THE MIRROR -->
+<section class="section mirror-section" id="mirror">
+  <div class="mirror-container">
+    <div class="section-label" style="justify-content:center;">Chapter 06</div>
+    <h2 class="mirror-title">ጥያቄው — The Question</h2>
+    <p style="color:var(--ash);max-width:700px;margin:0 auto;line-height:1.8;font-size:16px;">
+      These are the weekly provocation posts. No answer is provided. The question is the content. 
+      Each one is designed to sit in the viewer's mind long after the video stops.
+    </p>
+    <div class="mirror-grid">
+      <div class="mirror-item">
+        <p class="mirror-question">"How many of us left Ethiopia to 'change the world' — and used that as permission to stop thinking about the 130 million we left behind?"</p>
+        <p class="mirror-question-am">ስንት ጊዜ ነው ወደ ውጪ ሄደህ ዓለምን ለመለወጥ ሲሉ — ኢትዮጵያን ትተህ?</p>
+      </div>
+      <div class="mirror-item">
+        <p class="mirror-question">"Why did we cry all night when a foreign celebrity died — but we had nothing to say the day Ethiopia lost its coastline?"</p>
+        <p class="mirror-question-am">ለምን ነው ቀይ ባህር ስናጣ ሳናለቅስ — ሱፐርስታሩ ሲሞት ሙሉ ሌሊት ያለቀስንው?</p>
+      </div>
+      <div class="mirror-item">
+        <p class="mirror-question">"Every war Ethiopia ever fought was carried on the backs of its women — in the fields, in the trenches, in their bodies, in their silence. When are we going to name that?"</p>
+        <p class="mirror-question-am">ሴቶቻችን ጦርነቱን ሲሸከሙ — ወንዶቻችን የት ነበሩ?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTENT ARCHIVE / SERIES -->
+<section class="archive-section" id="archive">
+  <div class="archive-container">
+    <div class="archive-header">
+      <div>
+        <div class="section-label">Chapter 05</div>
+        <h2 class="archive-title">Content Series</h2>
+      </div>
+      <div class="archive-subtitle">Recurring formats build habit.<br>Series build identity.</div>
+    </div>
+    <div class="archive-grid">
+      <div class="archive-item">
+        <div class="archive-item-symbol">ም</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Weekly · All Platforms</div>
+          <h3 class="archive-item-title">ምን ሆናችሁ?</h3>
+          <p class="archive-item-desc">What Have You Become? A before/after format. Ethiopian cultural strength or historical achievement placed alongside its modern abandonment. Not nostalgic — confrontational.</p>
+        </div>
+      </div>
+      <div class="archive-item">
+        <div class="archive-item-symbol">ታ</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Bi-Weekly</div>
+          <h3 class="archive-item-title">የጠፋው ታሪክ</h3>
+          <p class="archive-item-desc">The Forgotten Archive. Deep historical storytelling. One forgotten Ethiopian figure, event, or movement per episode. Not the famous ones — the ones history actively buried.</p>
+        </div>
+      </div>
+      <div class="archive-item">
+        <div class="archive-item-symbol">120</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Weekly</div>
+          <h3 class="archive-item-title">120 ሚሊዮን</h3>
+          <p class="archive-item-desc">Visual storytelling that centers the Ethiopia outside Addis Ababa. Silent, cinematic portraits of daily life across regions. No narration — just the image and the name of the place.</p>
+        </div>
+      </div>
+      <div class="archive-item">
+        <div class="archive-item-symbol">ም</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Monthly Deep-Dive</div>
+          <h3 class="archive-item-title">ከምዕራቡ ዓይን</h3>
+          <p class="archive-item-desc">The Western Lens. Side-by-side deconstruction of how Western media, NGOs, academics, and governments have framed Ethiopia — and the actual historical reality.</p>
+        </div>
+      </div>
+      <div class="archive-item">
+        <div class="archive-item-symbol">ጥ</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Monthly</div>
+          <h3 class="archive-item-title">የጥላው ሥራ</h3>
+          <p class="archive-item-desc">Shadow Work. Jung's shadow applied to Ethiopian collective psychology. The parts of national identity that are too painful to examine. Not for the fragile. Not for the comfortable.</p>
+        </div>
+      </div>
+      <div class="archive-item">
+        <div class="archive-item-symbol">ፍ</div>
+        <div class="archive-item-content">
+          <div class="archive-item-tag">Monthly</div>
+          <h3 class="archive-item-title">ፍቅር ብቻ አይደለም</h3>
+          <p class="archive-item-desc">Love Is Not Enough. When ideas like feminism, democracy, capitalism travel from the West to Ethiopia, what gets lost and what gets distorted in transit? Anti-performance. Pro-thinking.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VOICE & TONE -->
+<section class="section voice-section" id="voice">
+  <div class="voice-container">
+    <div class="section-label" style="justify-content:center;">Chapter 08</div>
+    <h2 class="voice-title">How ናቶስ Speaks</h2>
+    <div class="voice-grid">
+      <div class="voice-column">
+        <h3>ናቶስ Is</h3>
+        <ul class="voice-list">
+          <li>Cinematic — every word is visual-first thinking</li>
+          <li>Bilingual — Amharic and English as equals, never translations of each other</li>
+          <li>Historically grounded — claims are sourced, not invented</li>
+          <li>Psychologically precise — it names the mechanism, not just the symptom</li>
+          <li>Uncomfortably direct — no softening for comfort</li>
+          <li>Self-implicating — this archive is part of the problem it describes</li>
+          <li>Elliptical — leaves space for the viewer to complete the thought</li>
+          <li>Patient — willing to wait for the question to land</li>
+        </ul>
+      </div>
+      <div class="voice-column">
+        <h3>ናቶስ Is Not</h3>
+        <ul class="voice-list">
+          <li>Nationalist in the shallow, flag-waving sense</li>
+          <li>Tribal or ethnically partisan</li>
+          <li>Nostalgic without critique — the past had serious failures</li>
+          <li>Preachy — we ask questions, we do not deliver verdicts</li>
+          <li>Angry for performance — anger here is architectural, not emotional</li>
+          <li>Anti-West — critical of the relationship, not enemies of the people</li>
+          <li>Activist in the hashtag sense — this is deeper than campaigns</li>
+          <li>Safe — if it doesn't make someone uncomfortable, it isn't working</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-container">
+    <div>
+      <div class="footer-brand">ናቶስ</div>
+      <p class="footer-tagline">A cinematic archive — a deliberate act of documentation and interrogation of Ethiopian history, culture, memory, identity, and psychological reality.</p>
+    </div>
+    <div class="footer-column">
+      <h4>Chapters</h4>
+      <ul class="footer-links">
+        <li><a href="#identity">Identity</a></li>
+        <li><a href="#pillars">Eight Pillars</a></li>
+        <li><a href="#mirror">The Question</a></li>
+        <li><a href="#archive">Content Series</a></li>
+        <li><a href="#voice">Voice & Tone</a></li>
+      </ul>
+    </div>
+    <div class="footer-column">
+      <h4>Platforms</h4>
+      <ul class="footer-links">
+        <li><a href="#">TikTok — The Spark</a></li>
+        <li><a href="#">Instagram — The Archive</a></li>
+        <li><a href="#">Twitter — The Shrapnel</a></li>
+        <li><a href="#">Telegram — The Chamber</a></li>
+        <li><a href="#">LinkedIn — The Reckoning</a></li>
+      </ul>
+    </div>
+    <div class="footer-column">
+      <h4>Connect</h4>
+      <ul class="footer-links">
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Collaborate</a></li>
+        <li><a href="#">Submit Archive</a></li>
+        <li><a href="#">Newsletter</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p class="footer-copyright">&copy; 2026 NATOS. The flame burns independently — or it does not burn.</p>
+    <span class="footer-flame">&#128367;</span>
+  </div>
+</footer>
+
+<script>
+// ==========================================
+// LENIS SMOOTH SCROLL
+// ==========================================
+class Lenis {
+  constructor(options = {}) {
+    this.options = { duration: 1.6, easing: t => 1 - Math.pow(1 - t, 4), ...options };
+    this.targetScroll = window.scrollY;
+    this.currentScroll = window.scrollY;
+    this.isScrolling = false;
+    this.rafId = null;
+    this.init();
+  }
+  init() {
+    window.addEventListener('wheel', e => {
+      e.preventDefault();
+      this.targetScroll += e.deltaY;
+      this.targetScroll = Math.max(0, Math.min(this.targetScroll, document.body.scrollHeight - window.innerHeight));
+      this.isScrolling = true;
+    }, { passive: false });
+    window.addEventListener('scroll', () => {
+      if (!this.isScrolling) this.targetScroll = this.currentScroll = window.scrollY;
+    });
+    this.rafId = requestAnimationFrame(this.raf.bind(this));
+  }
+  raf() {
+    const diff = this.targetScroll - this.currentScroll;
+    if (Math.abs(diff) > 0.1) {
+      this.currentScroll += diff * 0.08;
+      window.scrollTo(0, this.currentScroll);
+      this.isScrolling = true;
+    } else {
+      this.currentScroll = this.targetScroll;
+      this.isScrolling = false;
+    }
+    this.rafId = requestAnimationFrame(this.raf.bind(this));
+  }
+}
+const lenis = new Lenis();
+
+// ==========================================
+// CUSTOM CURSOR
+// ==========================================
+const cursor = document.querySelector('.cursor');
+const follower = document.querySelector('.cursor-follower');
+let mx = 0, my = 0, cx = 0, cy = 0, fx = 0, fy = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function loopCursor() {
+  cx += (mx - cx) * 0.18; cy += (my - cy) * 0.18;
+  fx += (mx - fx) * 0.1; fy += (my - fy) * 0.1;
+  cursor.style.left = cx - 10 + 'px'; cursor.style.top = cy - 10 + 'px';
+  follower.style.left = fx - 3 + 'px'; follower.style.top = fy - 3 + 'px';
+  requestAnimationFrame(loopCursor);
+}
+loopCursor();
+document.querySelectorAll('a, button, .geez-card, .archive-item, .mirror-item, .geez-symbol').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+});
+
+// ==========================================
+// LOADER
+// ==========================================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+    initAnimations();
+  }, 1800);
+});
+
+// ==========================================
+// 3D CANDLE WITH ENHANCED FLAME + MOUSE WIND
+// ==========================================
+const cvs = document.getElementById('candle-canvas');
+const scn = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+const rnd = new THREE.WebGLRenderer({ canvas: cvs, alpha: true, antialias: true, powerPreference: 'high-performance' });
+rnd.setSize(window.innerWidth, window.innerHeight);
+rnd.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+rnd.toneMapping = THREE.ACESFilmicToneMapping;
+rnd.toneMappingExposure = 1.3;
+
+// Wax body
+const waxGeo = new THREE.CylinderGeometry(0.7, 0.85, 3.5, 48, 8);
+const waxMat = new THREE.MeshStandardMaterial({
+  color: 0xEDE5D8, roughness: 0.4, metalness: 0.05,
+  emissive: 0x1a0d05, emissiveIntensity: 0.08
+});
+const waxBody = new THREE.Mesh(waxGeo, waxMat);
+waxBody.position.y = -0.5;
+scn.add(waxBody);
+
+// Melted pool
+const poolGeo = new THREE.CylinderGeometry(0.75, 0.65, 0.15, 48);
+const poolMat = new THREE.MeshStandardMaterial({ color: 0xF0E0CC, roughness: 0.25, metalness: 0.02 });
+const pool = new THREE.Mesh(poolGeo, poolMat);
+pool.position.y = 1.35;
+scn.add(pool);
+
+// Wick
+const wickGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8);
+const wickMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+const wickMesh = new THREE.Mesh(wickGeo, wickMat);
+wickMesh.position.y = 1.65;
+scn.add(wickMesh);
+
+// Wick glow
+const wickGlowGeo = new THREE.SphereGeometry(0.04, 8, 8);
+const wickGlowMat = new THREE.MeshBasicMaterial({ color: 0xff6600 });
+const wickGlow = new THREE.Mesh(wickGlowGeo, wickGlowMat);
+wickGlow.position.y = 1.9;
+scn.add(wickGlow);
+
+// Flame shape
+const fShape = new THREE.Shape();
+fShape.moveTo(0, 0);
+fShape.bezierCurveTo(0.18, 0.15, 0.22, 0.45, 0, 1.1);
+fShape.bezierCurveTo(-0.22, 0.45, -0.18, 0.15, 0, 0);
+const fGeo = new THREE.ExtrudeGeometry(fShape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 4 });
+
+// Outer flame
+const fMat = new THREE.MeshBasicMaterial({ color: 0xE8531A, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
+const fMesh = new THREE.Mesh(fGeo, fMat);
+fMesh.position.y = 1.85;
+fMesh.scale.set(0.55, 0.55, 0.55);
+scn.add(fMesh);
+
+// Mid flame
+const fMidGeo = fGeo.clone();
+const fMidMat = new THREE.MeshBasicMaterial({ color: 0xFF6B2C, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+const fMid = new THREE.Mesh(fMidGeo, fMidMat);
+fMid.position.y = 1.9;
+fMid.scale.set(0.38, 0.48, 0.38);
+scn.add(fMid);
+
+// Core
+const fCoreGeo = fGeo.clone();
+const fCoreMat = new THREE.MeshBasicMaterial({ color: 0xFFDD88, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+const fCore = new THREE.Mesh(fCoreGeo, fCoreMat);
+fCore.position.y = 1.95;
+fCore.scale.set(0.22, 0.35, 0.22);
+scn.add(fCore);
+
+// Glow sprites
+const glowGeo = new THREE.PlaneGeometry(3, 3);
+const glowMat = new THREE.MeshBasicMaterial({
+  color: 0xE8531A, transparent: true, opacity: 0.12,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+glowMesh.position.y = 2.5;
+glowMesh.lookAt(cam.position);
+scn.add(glowMesh);
+
+const glow2Mat = new THREE.MeshBasicMaterial({
+  color: 0xF5A012, transparent: true, opacity: 0.08,
+  side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const glow2Mesh = new THREE.Mesh(glowGeo.clone(), glow2Mat);
+glow2Mesh.scale.set(1.5, 1.5, 1.5);
+glow2Mesh.position.y = 2.3;
+glow2Mesh.lookAt(cam.position);
+scn.add(glow2Mesh);
+
+// Lights
+const pLight = new THREE.PointLight(0xE8531A, 2.5, 20);
+pLight.position.set(0, 2.4, 0.5);
+scn.add(pLight);
+const pLight2 = new THREE.PointLight(0xFF8800, 1.2, 12);
+pLight2.position.set(0, 2.8, 0);
+scn.add(pLight2);
+const pLight3 = new THREE.PointLight(0xFFCC66, 0.6, 8);
+pLight3.position.set(0.3, 2.2, 0.3);
+scn.add(pLight3);
+const amb = new THREE.AmbientLight(0x07060A, 0.25);
+scn.add(amb);
+const rim = new THREE.DirectionalLight(0x7A1A1A, 0.4);
+rim.position.set(-4, 2, -4);
+scn.add(rim);
+const fill = new THREE.DirectionalLight(0x332211, 0.2);
+fill.position.set(4, 0, 4);
+scn.add(fill);
+
+cam.position.set(0, 0.8, 5.5);
+cam.lookAt(0, 1.5, 0);
+
+// Mouse wind
+let mouseWorldX = 0, mouseWorldY = 0;
+let windX = 0, windTargetX = 0;
+let mouseNearFlame = false;
+
+cvs.addEventListener('mousemove', e => {
+  const rect = cvs.getBoundingClientRect();
+  const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  mouseWorldX = ndcX * 3;
+  mouseWorldY = ndcY * 3;
+  const dist = Math.sqrt(mouseWorldX * mouseWorldX + (mouseWorldY - 2) * (mouseWorldY - 2));
+  mouseNearFlame = dist < 2.5;
+  windTargetX = mouseNearFlame ? -ndcX * 0.6 : 0;
+});
+
+let t = 0;
+function animate() {
+  t += 0.016;
+  windX += (windTargetX - windX) * 0.06;
+  const flicker = Math.sin(t * 12) * 0.08 + Math.sin(t * 23.7) * 0.05 + Math.sin(t * 37.3) * 0.03 + Math.sin(t * 51) * 0.02;
+  const breathe = Math.sin(t * 1.8) * 0.04;
+  const noise = (Math.random() - 0.5) * 0.03;
+  const totalSkew = windX + flicker * 0.3;
+
+  fMesh.scale.y = 0.55 + breathe + flicker * 0.5 + noise;
+  fMesh.scale.x = 0.55 - flicker * 0.2;
+  fMesh.rotation.z = totalSkew * 0.8;
+  fMesh.position.x = windX * 0.3;
+
+  fMid.scale.y = 0.48 + breathe * 0.8 + flicker * 0.6;
+  fMid.scale.x = 0.38 - flicker * 0.15;
+  fMid.rotation.z = totalSkew * 0.9;
+  fMid.position.x = windX * 0.25;
+
+  fCore.scale.y = 0.35 + breathe * 0.6 + flicker * 0.4;
+  fCore.scale.x = 0.22 - flicker * 0.1;
+  fCore.rotation.z = totalSkew * 1.1;
+  fCore.position.x = windX * 0.2;
+
+  wickGlow.scale.setScalar(1 + flicker * 0.5);
+  wickGlowMat.color.setHSL(0.08 + flicker * 0.02, 1, 0.5 + flicker * 0.1);
+
+  pLight.intensity = 2.5 + flicker * 1.5 + breathe;
+  pLight2.intensity = 1.2 + flicker * 0.8;
+  pLight3.intensity = 0.6 + flicker * 0.4;
+
+  glowMat.opacity = 0.1 + flicker * 0.05 + breathe * 0.03;
+  glow2Mat.opacity = 0.07 + flicker * 0.03;
+  glowMesh.scale.setScalar(1 + breathe * 0.1);
+  glow2Mesh.scale.setScalar(1.5 + breathe * 0.15);
+  glowMesh.lookAt(cam.position);
+  glow2Mesh.lookAt(cam.position);
+
+  const hue = 0.05 + Math.sin(t * 2.5) * 0.015 + flicker * 0.01;
+  fMat.color.setHSL(hue, 0.92, 0.52);
+  fMidMat.color.setHSL(hue + 0.03, 0.9, 0.58);
+  fCoreMat.color.setHSL(hue + 0.06, 0.7, 0.75);
+  waxMat.emissiveIntensity = 0.08 + flicker * 0.04;
+
+  cam.position.x = Math.sin(t * 0.3) * 0.05;
+  cam.position.y = 0.8 + Math.sin(t * 0.5) * 0.03;
+  cam.lookAt(0, 1.6, 0);
+
+  rnd.render(scn, cam);
+  requestAnimationFrame(animate);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  cam.aspect = window.innerWidth / window.innerHeight;
+  cam.updateProjectionMatrix();
+  rnd.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ==========================================
+// FLAME PARTICLES (pooled)
+// ==========================================
+const pContainer = document.getElementById('flame-particles');
+const pPool = [];
+const maxP = 25;
+function spawnParticle() {
+  let p = pPool.find(x => !x.active);
+  if (!p) {
+    if (pPool.length >= maxP) return;
+    const el = document.createElement('div');
+    el.className = 'particle';
+    pContainer.appendChild(el);
+    p = { element: el, active: false };
+    pPool.push(p);
+  }
+  const size = Math.random() * 5 + 2;
+  p.element.style.cssText = `position:absolute;width:${size}px;height:${size}px;background:radial-gradient(circle,rgba(232,83,26,${Math.random()*0.5+0.2}),transparent);border-radius:50%;filter:blur(${Math.random()*2+1}px);left:${window.innerWidth/2+(Math.random()-0.5)*50}px;top:${window.innerHeight/2-60}px;`;
+  p.x = window.innerWidth / 2 + (Math.random() - 0.5) * 50;
+  p.y = window.innerHeight / 2 - 60;
+  p.vx = (Math.random() - 0.5) * 0.4;
+  p.vy = -Math.random() * 1.2 - 0.3;
+  p.life = 1;
+  p.decay = Math.random() * 0.008 + 0.004;
+  p.active = true;
+  p.element.style.display = 'block';
+}
+function updateParticles() {
+  let activeCount = 0;
+  for (const p of pPool) {
+    if (!p.active) continue;
+    activeCount++;
+    p.x += p.vx + Math.sin(Date.now() * 0.001 + pPool.indexOf(p)) * 0.2;
+    p.y += p.vy;
+    p.life -= p.decay;
+    p.element.style.left = p.x + 'px';
+    p.element.style.top = p.y + 'px';
+    p.element.style.opacity = p.life;
+    p.element.style.transform = `scale(${p.life})`;
+    if (p.life <= 0) { p.active = false; p.element.style.display = 'none'; }
+  }
+  if (activeCount < maxP && Math.random() > 0.3) spawnParticle();
+  requestAnimationFrame(updateParticles);
+}
+updateParticles();
+
+// ==========================================
+// GSAP ANIMATIONS
+// ==========================================
+function initAnimations() {
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Hero
+  gsap.to('.hero-title', { opacity: 1, y: 0, duration: 1.4, ease: 'power3.out', delay: 0.3 });
+  gsap.to('.hero-subtitle', { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out', delay: 0.7 });
+  gsap.to('.hero-tagline', { opacity: 1, duration: 1.3, ease: 'power3.out', delay: 1.1 });
+  gsap.to('.scroll-indicator', { opacity: 1, duration: 0.8, delay: 1.8 });
+
+  // Nav
+  ScrollTrigger.create({
+    trigger: '#identity', start: 'top 85%',
+    onEnter: () => document.getElementById('nav').classList.add('visible'),
+    onLeaveBack: () => document.getElementById('nav').classList.remove('visible')
+  });
+
+  // Hero parallax
+  gsap.to('.hero-content', {
+    scrollTrigger: { trigger: '.hero', start: 'top top', end: '50% top', scrub: true },
+    y: -150, opacity: 0
+  });
+
+  // Identity
+  gsap.from('.identity-text > *', {
+    scrollTrigger: { trigger: '#identity', start: 'top 70%', toggleActions: 'play none none reverse' },
+    y: 50, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out'
+  });
+  gsap.utils.toArray('.geez-symbol.floating').forEach((sym, i) => {
+    gsap.to(sym, {
+      scrollTrigger: { trigger: '#identity', start: 'top 80%', toggleActions: 'play none none reverse' },
+      opacity: 0.12, duration: 1.5, delay: i * 0.1, ease: 'power2.out'
+    });
+    gsap.to(sym, {
+      y: `+=${Math.random()*30-15}`, x: `+=${Math.random()*20-10}`,
+      duration: 3 + Math.random() * 2, repeat: -1, yoyo: true, ease: 'sine.inOut'
+    });
+  });
+  gsap.from('.geez-symbol.main', {
+    scrollTrigger: { trigger: '#identity', start: 'top 60%', toggleActions: 'play none none reverse' },
+    scale: 0.5, opacity: 0, duration: 1.5, ease: 'power3.out'
+  });
+
+  // Pillars cards
+  gsap.from('#pillars .cards-header > *', {
+    scrollTrigger: { trigger: '#pillars', start: 'top 70%', toggleActions: 'play none none reverse' },
+    y: 40, opacity: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out'
+  });
+  gsap.from('#pillars .geez-card', {
+    scrollTrigger: { trigger: '#pillars .cards-grid', start: 'top 85%', toggleActions: 'play none none reverse' },
+    y: 60, opacity: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out'
+  });
+
+  // Poster
+  gsap.from('.poster-paper', {
+    scrollTrigger: { trigger: '.poster-paper', start: 'top 80%', toggleActions: 'play none none reverse' },
+    y: 50, opacity: 0, rotateZ: -2, duration: 1.2, ease: 'power3.out'
+  });
+
+  // Mirror
+  gsap.from('.mirror-title', {
+    scrollTrigger: { trigger: '#mirror', start: 'top 70%', toggleActions: 'play none none reverse' },
+    y: 50, opacity: 0, duration: 1.2, ease: 'power3.out'
+  });
+  gsap.from('.mirror-item', {
+    scrollTrigger: { trigger: '.mirror-grid', start: 'top 80%', toggleActions: 'play none none reverse' },
+    y: 50, opacity: 0, duration: 1, stagger: 0.18, ease: 'power3.out'
+  });
+
+  // Archive
+  gsap.from('.archive-header > *', {
+    scrollTrigger: { trigger: '#archive', start: 'top 70%', toggleActions: 'play none none reverse' },
+    y: 30, opacity: 0, duration: 0.9, stagger: 0.1, ease: 'power3.out'
+  });
+  gsap.from('.archive-item', {
+    scrollTrigger: { trigger: '.archive-grid', start: 'top 85%', toggleActions: 'play none none reverse' },
+    y: 60, opacity: 0, duration: 0.7, stagger: 0.1, ease: 'power3.out'
+  });
+
+  // Voice
+  gsap.from('.voice-title', {
+    scrollTrigger: { trigger: '#voice', start: 'top 70%', toggleActions: 'play none none reverse' },
+    y: 40, opacity: 0, duration: 1.2, ease: 'power3.out'
+  });
+  gsap.from('.voice-column', {
+    scrollTrigger: { trigger: '.voice-grid', start: 'top 80%', toggleActions: 'play none none reverse' },
+    x: (i) => i === 0 ? -40 : 40, opacity: 0, duration: 1, stagger: 0.15, ease: 'power3.out'
+  });
+  gsap.from('.voice-list li', {
+    scrollTrigger: { trigger: '.voice-grid', start: 'top 70%', toggleActions: 'play none none reverse' },
+    x: -15, opacity: 0, duration: 0.5, stagger: 0.04, ease: 'power2.out'
+  });
+
+  // Footer
+  gsap.from('.footer-container > *', {
+    scrollTrigger: { trigger: '.footer', start: 'top 92%', toggleActions: 'play none none reverse' },
+    y: 30, opacity: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out'
+  });
+
+  // Smooth scroll nav
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        const y = target.getBoundingClientRect().top + window.scrollY - 80;
+        lenis.targetScroll = y;
+      }
+    });
+  });
+}
+
+// ==========================================
+// MOUSE PARALLAX FOR GEEZ SYMBOLS
+// ==========================================
+document.addEventListener('mousemove', e => {
+  const moveX = (e.clientX - window.innerWidth / 2) / 50;
+  const moveY = (e.clientY - window.innerHeight / 2) / 50;
+  document.querySelectorAll('.geez-symbol.floating').forEach((sym, i) => {
+    const depth = (i + 1) * 0.5;
+    sym.style.transform = `translate(${moveX * depth}px, ${moveY * depth}px)`;
+  });
+});
+
+// ==========================================
+// MAGNETIC CARDS (3D tilt)
+// ==========================================
+document.querySelectorAll('.geez-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    card.style.transform = `translateY(-8px) scale(1.02) perspective(800px) rotateX(${-y * 0.03}deg) rotateY(${x * 0.03}deg)`;
+  });
+  card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+});
+
+// ==========================================
+// MAGNETIC NAV + FOOTER LINKS
+// ==========================================
+document.querySelectorAll('.nav-link, .footer-links a').forEach(link => {
+  link.addEventListener('mousemove', e => {
+    const rect = link.getBoundingClientRect();
+    link.style.transform = `translate(${(e.clientX - rect.left - rect.width/2) * 0.25}px, ${(e.clientY - rect.top - rect.height/2) * 0.25}px)`;
+  });
+  link.addEventListener('mouseleave', () => { link.style.transform = ''; });
+});
+
+// ==========================================
+// GLOW ON ARCHIVE ITEMS
+// ==========================================
+document.querySelectorAll('.archive-item').forEach(item => {
+  item.addEventListener('mouseenter', () => {
+    const sym = item.querySelector('.archive-item-symbol');
+    if (sym) gsap.to(sym, { textShadow: '0 0 60px rgba(232,83,26,0.35)', duration: 0.5 });
+  });
+  item.addEventListener('mouseleave', () => {
+    const sym = item.querySelector('.archive-item-symbol');
+    if (sym) gsap.to(sym, { textShadow: 'none', duration: 0.5 });
+  });
+});
+</script>
+</body>
+</html>
